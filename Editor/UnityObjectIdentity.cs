@@ -7,16 +7,16 @@ namespace Abb2kTools
 {
     internal readonly struct UnityObjectIdentity : IEquatable<UnityObjectIdentity>
     {
-        private readonly int _instanceId;
 #if UNITY_6000_3_OR_NEWER
         private readonly EntityId _entityId;
 
         private UnityObjectIdentity(EntityId entityId)
         {
-            _instanceId = default;
             _entityId = entityId;
         }
 #else
+        private readonly int _instanceId;
+
         private UnityObjectIdentity(int instanceId)
         {
             _instanceId = instanceId;

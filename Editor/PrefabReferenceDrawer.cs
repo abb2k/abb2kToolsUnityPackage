@@ -695,7 +695,7 @@ namespace Abb2kTools.Editor
                 Repaint();
             }
 
-            bool pressed = hovered && hasPressedGridItem && pressedGridItemId == itemId;
+            bool pressed = hovered && hasPressedGridItem && pressedGridItemId.Equals(itemId);
             if (hovered)
             {
                 EditorGUIUtility.AddCursorRect(tilePosition, MouseCursor.Link);
