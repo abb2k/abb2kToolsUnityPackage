@@ -23,7 +23,7 @@ namespace Abb2kTools
         }
 #endif
 
-        internal static UnityObjectIdentity GetKey(Object target)
+        internal static UnityObjectIdentity GetKey(UnityEngine.Object target)
         {
 #if UNITY_6000_3_OR_NEWER
             return new UnityObjectIdentity(target.GetEntityId());
@@ -32,7 +32,7 @@ namespace Abb2kTools
 #endif
         }
 
-        internal static bool IsAssetPreviewLoading(Object target)
+        internal static bool IsAssetPreviewLoading(UnityEngine.Object target)
         {
 #if UNITY_6000_3_OR_NEWER
             return AssetPreview.IsLoadingAssetPreview(target.GetEntityId());
