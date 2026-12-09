@@ -14,7 +14,7 @@ namespace Abb2kTools.AudioSystem.Editor
         private static double _startTime;
         private static double _pauseTime;
         private static SoundModificationBase _currentTarget;
-        private static string _currentLoopingPreviewKey;
+        private static UnityObjectKey _currentLoopingPreviewKey;
 
         // --- 3D Settings State ---
         private static bool _apply3D;
@@ -29,7 +29,7 @@ namespace Abb2kTools.AudioSystem.Editor
         public static bool IsPlaying => _previewGO != null && _pendingClips.Count > 0;
         public static bool IsPaused { get; private set; }
         public static SoundModificationBase CurrentTarget => _currentTarget;
-        public static string CurrentLoopingPreviewKey => _currentLoopingPreviewKey;
+        public static UnityObjectKey CurrentLoopingPreviewKey => _currentLoopingPreviewKey;
 
         // 1. Hook into Editor state changes to prevent leaks
         static EditorAudioPreviewer()
@@ -245,7 +245,7 @@ namespace Abb2kTools.AudioSystem.Editor
             StopPreview();
             if (soundBase == null) return;
 
-            _currentLoopingPreviewKey = null;
+            _currentLoopingPreviewKey = default;
             _currentTarget = soundBase;
             _bindingPreviewContext = bindingPreviewContext;
             
@@ -399,7 +399,7 @@ namespace Abb2kTools.AudioSystem.Editor
             float minLoopPitchMultiplier, float startLoopPitchMultiplier, float maxLoopPitchMultiplier,
             SoundLoopModulationMode loopPitchMode,
             float loopPitchGrowthRate, float loopPitchSineCycleDuration,
-            Transform sourceTransform = null, SerializedProperty soundProperty = null, string previewKey = null,
+            Transform sourceTransform = null, SerializedProperty soundProperty = null, UnityObjectKey previewKey = default,
             SoundBasePlaybackSettings? bindingBaseSettings = null,
             IReadOnlyList<SoundParameterBinding> soundBaseBindings = null,
             IReadOnlyDictionary<SoundParameterBinding, float> previewInputs = null,
@@ -881,7 +881,7 @@ namespace Abb2kTools.AudioSystem.Editor
             _apply3D = false;
             _bindingPreviewContext = null;
             _followTransform = null;
-            _currentLoopingPreviewKey = null;
+            _currentLoopingPreviewKey = default;
             
             if (_previewGO != null) 
             {

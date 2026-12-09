@@ -49,7 +49,7 @@ namespace Abb2kTools.AudioSystem.Editor
         private static readonly Dictionary<AudioClip, float[]> _waveformPeakCache = new();
         private static readonly List<AudioClip> _pendingWaveformLoads = new();
         private static bool _isWaveformLoadUpdateRegistered;
-        private static readonly Dictionary<int, bool> _previewFadeFoldouts = new();
+        private static readonly Dictionary<UnityObjectIdentity, bool> _previewFadeFoldouts = new();
         private ReorderableList _compositionList;
         private bool _isDraggingPlayhead;
         private int _draggingClipIndex = -1;
@@ -395,7 +395,7 @@ namespace Abb2kTools.AudioSystem.Editor
 
         private bool DrawPreviewFadeOptions(SoundModificationBase soundBase)
         {
-            int instanceId = soundBase.GetInstanceID();
+            UnityObjectIdentity instanceId = UnityObjectIdentity.GetKey(soundBase);
             if (!_previewFadeFoldouts.TryGetValue(instanceId, out bool expanded))
                 expanded = false;
 

@@ -50,10 +50,10 @@ namespace Abb2kTools.AudioSystem.Editor
         private const float WaveformTrackHeight = 88f;
         private const float ExpandedInspectorBoxPadding = 6f;
         
-        private static readonly Dictionary<string, float> _loopingPreviewDurations = new();
-        private static readonly Dictionary<string, bool> _loopModulationFoldouts = new();
-        private static readonly Dictionary<string, bool> _waveformFoldouts = new();
-        private static string _draggingWaveformKey;
+        private static readonly Dictionary<UnityObjectKey, float> _loopingPreviewDurations = new();
+        private static readonly Dictionary<UnityObjectKey, bool> _loopModulationFoldouts = new();
+        private static readonly Dictionary<UnityObjectKey, bool> _waveformFoldouts = new();
+        private static UnityObjectKey _draggingWaveformKey;
         private static readonly AnimationCurve _loopTransitionFadeInCurve =
             AnimationCurve.Linear(0f, 0f, 1f, 1f);
         private static readonly AnimationCurve _loopTransitionFadeOutCurve =
@@ -119,7 +119,10 @@ namespace Abb2kTools.AudioSystem.Editor
 
         private static bool GetLoopModulationFoldoutState(SerializedProperty property, string foldoutKey)
         {
-            string key = $"{property.serializedObject.targetObject.GetInstanceID()}:{property.propertyPath}:{foldoutKey}";
+            UnityObjectKey key = new(
+                UnityObjectIdentity.GetKey(property.serializedObject.targetObject),
+                property.propertyPath,
+                foldoutKey);
             if (!_loopModulationFoldouts.TryGetValue(key, out bool isExpanded))
             {
                 isExpanded = false;
@@ -134,7 +137,10 @@ namespace Abb2kTools.AudioSystem.Editor
             string foldoutKey,
             bool isExpanded)
         {
-            string key = $"{property.serializedObject.targetObject.GetInstanceID()}:{property.propertyPath}:{foldoutKey}";
+            UnityObjectKey key = new(
+                UnityObjectIdentity.GetKey(property.serializedObject.targetObject),
+                property.propertyPath,
+                foldoutKey);
             _loopModulationFoldouts[key] = isExpanded;
         }
 
@@ -1116,10 +1122,10 @@ namespace Abb2kTools.AudioSystem.Editor
                     spacing,
                     new GUIContent(isSineWave ? "Cycle Duration (seconds)" : "Growth Rate (multiplier/sec)"));
 
-                string previewKey = GetLoopingPreviewDurationKey(property);
+                UnityObjectKey previewKey = GetLoopingPreviewDurationKey(property);
                 bool isPreviewing = enabled.boolValue &&
                     EditorAudioPreviewer.IsPlaying &&
-                    EditorAudioPreviewer.CurrentLoopingPreviewKey == previewKey;
+                    EditorAudioPreviewer.CurrentLoopingPreviewKey.Equals(previewKey);
                 DrawLoopModulationGraph(
                     groupRect,
                     ref y,
@@ -1426,7 +1432,7 @@ namespace Abb2kTools.AudioSystem.Editor
         {
             Dictionary<SoundParameterBinding, float> inputs = new();
             List<InheritedBindingProperty> bindings = new();
-            CollectInheritedBindings(sound, bindings, new HashSet<int>());
+            CollectInheritedBindings(sound, bindings, new HashSet<UnityObjectIdentity>());
             foreach (InheritedBindingProperty inherited in bindings)
             {
                 if (inherited.Binding != null)
@@ -1611,9 +1617,11 @@ namespace Abb2kTools.AudioSystem.Editor
                 randomization.FindPropertyRelative(Max).floatValue);
         }
 
-        private static string GetWaveformFoldoutKey(SerializedProperty property)
+        private static UnityObjectKey GetWaveformFoldoutKey(SerializedProperty property)
         {
-            return $"{property.serializedObject.targetObject.GetInstanceID()}:{property.propertyPath}";
+            return new UnityObjectKey(
+                UnityObjectIdentity.GetKey(property.serializedObject.targetObject),
+                property.propertyPath);
         }
 
         private static bool HasWaveformSound(SerializedProperty property)
@@ -1654,7 +1662,7 @@ namespace Abb2kTools.AudioSystem.Editor
             Rect boxRect = EditorGUI.IndentedRect(new Rect(position.x, currentY, position.width, previewHeight));
             GUI.Box(boxRect, GUIContent.none, EditorStyles.helpBox);
 
-            string foldoutKey = GetWaveformFoldoutKey(property);
+            UnityObjectKey foldoutKey = GetWaveformFoldoutKey(property);
             if (!_waveformFoldouts.TryGetValue(foldoutKey, out bool expanded))
                 expanded = false;
 
@@ -1797,7 +1805,7 @@ namespace Abb2kTools.AudioSystem.Editor
             float timelineStart,
             float timelineEnd,
             SerializedProperty property,
-            string waveformKey)
+            UnityObjectKey waveformKey)
         {
             Event currentEvent = Event.current;
             if (currentEvent.type == EventType.MouseDown &&
@@ -1814,7 +1822,7 @@ namespace Abb2kTools.AudioSystem.Editor
                 currentEvent.Use();
             }
             else if (currentEvent.type == EventType.MouseDrag &&
-                     _draggingWaveformKey == waveformKey)
+                     _draggingWaveformKey.Equals(waveformKey))
             {
                 SeekWaveformToMouse(
                     currentEvent.mousePosition.x,
@@ -1826,9 +1834,9 @@ namespace Abb2kTools.AudioSystem.Editor
             }
             else if (currentEvent.type == EventType.MouseUp &&
                      currentEvent.button == 0 &&
-                     _draggingWaveformKey == waveformKey)
+                     _draggingWaveformKey.Equals(waveformKey))
             {
-                _draggingWaveformKey = null;
+                _draggingWaveformKey = default;
                 currentEvent.Use();
             }
         }
@@ -1864,8 +1872,8 @@ namespace Abb2kTools.AudioSystem.Editor
 
             if (IsLoopingSound(property))
             {
-                return EditorAudioPreviewer.CurrentLoopingPreviewKey ==
-                       GetLoopingPreviewDurationKey(property);
+                return EditorAudioPreviewer.CurrentLoopingPreviewKey.Equals(
+                    GetLoopingPreviewDurationKey(property));
             }
 
             SoundBase soundBase = GetPropertyValue(property) as SoundBase;
@@ -2609,7 +2617,7 @@ namespace Abb2kTools.AudioSystem.Editor
             SerializedProperty soundProperty = soundBaseProperty.FindPropertyRelative(Sound);
             if (soundProperty?.objectReferenceValue is SoundModificationBase sound)
             {
-                CollectInheritedBindings(sound, bindings, new HashSet<int>());
+                CollectInheritedBindings(sound, bindings, new HashSet<UnityObjectIdentity>());
             }
 
             return bindings;
@@ -2618,9 +2626,9 @@ namespace Abb2kTools.AudioSystem.Editor
         private static void CollectInheritedBindings(
             SoundModificationBase sound,
             List<InheritedBindingProperty> bindings,
-            HashSet<int> visited)
+            HashSet<UnityObjectIdentity> visited)
         {
-            if (sound == null || !visited.Add(sound.GetInstanceID()))
+            if (sound == null || !visited.Add(UnityObjectIdentity.GetKey(sound)))
                 return;
 
             SerializedObject serializedSound = new(sound);
@@ -2674,14 +2682,16 @@ namespace Abb2kTools.AudioSystem.Editor
             return property.type.Contains(nameof(SoundEffectLooping));
         }
 
-        private static string GetLoopingPreviewDurationKey(SerializedProperty property)
+        private static UnityObjectKey GetLoopingPreviewDurationKey(SerializedProperty property)
         {
-            return $"{property.serializedObject.targetObject.GetInstanceID()}:{property.propertyPath}";
+            return new UnityObjectKey(
+                UnityObjectIdentity.GetKey(property.serializedObject.targetObject),
+                property.propertyPath);
         }
 
         private static float GetLoopingPreviewDuration(SerializedProperty property)
         {
-            string key = GetLoopingPreviewDurationKey(property);
+            UnityObjectKey key = GetLoopingPreviewDurationKey(property);
             return _loopingPreviewDurations.TryGetValue(key, out float duration) ? duration : 3f;
         }
 
@@ -2694,7 +2704,7 @@ namespace Abb2kTools.AudioSystem.Editor
     [CustomPropertyDrawer(typeof(SoundParameterBinding))]
     public class SoundParameterBindingDrawer : PropertyDrawer
     {
-        private static readonly Dictionary<string, float> _previewInputs = new();
+        private static readonly Dictionary<UnityObjectKey, float> _previewInputs = new();
         private static readonly Vector3[] _curvePoints = new Vector3[65];
         private const float GraphHeight = 190f;
 
@@ -2826,9 +2836,11 @@ namespace Abb2kTools.AudioSystem.Editor
                 ? curve
                 : AnimationCurve.Linear(0f, 1f, 1f, 1f);
             CurveBounds bounds = GetCurveBounds(displayCurve);
-            string graphKey = mapping != null && mapping.serializedObject.targetObject != null
-                ? $"{mapping.serializedObject.targetObject.GetInstanceID()}:{mapping.propertyPath}"
-                : string.Empty;
+            UnityObjectKey graphKey = mapping != null && mapping.serializedObject.targetObject != null
+                ? new UnityObjectKey(
+                    UnityObjectIdentity.GetKey(mapping.serializedObject.targetObject),
+                    mapping.propertyPath)
+                : default;
 
             EditorGUI.DrawRect(graphRect, new Color(0.12f, 0.12f, 0.12f));
             DrawCurveGraphContents(graphRect, displayCurve, bounds, parameter, graphKey);
@@ -2840,7 +2852,7 @@ namespace Abb2kTools.AudioSystem.Editor
             AnimationCurve curve,
             CurveBounds bounds,
             SerializedProperty parameter,
-            string graphKey)
+            UnityObjectKey graphKey)
         {
             float previewInput = GetPreviewInput(parameter, graphKey, bounds.MinTime, bounds.MaxTime);
             float previewOutput = curve.Evaluate(previewInput);
@@ -2952,9 +2964,9 @@ namespace Abb2kTools.AudioSystem.Editor
             return new Vector3(x, y);
         }
 
-        private static float GetPreviewInput(SerializedProperty parameter, string graphKey, float minValue, float maxValue)
+        private static float GetPreviewInput(SerializedProperty parameter, UnityObjectKey graphKey, float minValue, float maxValue)
         {
-            string key = parameter != null && parameter.serializedObject.targetObject != null
+            UnityObjectKey key = parameter != null && parameter.serializedObject.targetObject != null
                 ? GetPreviewInputKey(parameter)
                 : graphKey;
             float initialValue = parameter != null && parameter.objectReferenceValue is SoundParameter soundParameter
@@ -2965,9 +2977,11 @@ namespace Abb2kTools.AudioSystem.Editor
             return Mathf.Clamp(previewInput, minValue, maxValue);
         }
 
-        private static string GetPreviewInputKey(SerializedProperty parameter)
+        private static UnityObjectKey GetPreviewInputKey(SerializedProperty parameter)
         {
-            return $"{parameter.serializedObject.targetObject.GetInstanceID()}:{parameter.propertyPath}";
+            return new UnityObjectKey(
+                UnityObjectIdentity.GetKey(parameter.serializedObject.targetObject),
+                parameter.propertyPath);
         }
 
         private static float GetChildHeight(SerializedProperty property, string childName)
@@ -3016,7 +3030,7 @@ namespace Abb2kTools.AudioSystem.Editor
                     maxValue = minValue + 1f;
             }
 
-            string key = $"{parameter.serializedObject.targetObject.GetInstanceID()}:{parameter.propertyPath}";
+            UnityObjectKey key = GetPreviewInputKey(parameter);
             SoundParameter soundParameter = parameter.objectReferenceValue as SoundParameter;
             float initialValue = soundParameter != null ? soundParameter.CurrentValue : minValue;
             if (!_previewInputs.TryGetValue(key, out float previewInput))
@@ -3080,9 +3094,9 @@ namespace Abb2kTools.AudioSystem.Editor
                     maxValue = minValue + 1f;
             }
 
-            string key = parameter != null
-                ? $"{parameter.serializedObject.targetObject.GetInstanceID()}:{parameter.propertyPath}"
-                : string.Empty;
+            UnityObjectKey key = parameter != null
+                ? GetPreviewInputKey(parameter)
+                : default;
             float initialValue = parameter != null && parameter.objectReferenceValue is SoundParameter soundParameter
                 ? soundParameter.CurrentValue
                 : minValue;

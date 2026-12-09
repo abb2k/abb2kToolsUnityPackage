@@ -15,7 +15,7 @@ namespace Abb2kTools.Editor
         private const float TextAreaLineHeight = 15f;
         private SerializedObject embeddedSerializedObject;
         private UnityEngine.Object embeddedInspectorTarget;
-        private readonly Dictionary<string, Vector2> embeddedInspectorScrollPositions = new();
+        private readonly Dictionary<UnityObjectKey, Vector2> embeddedInspectorScrollPositions = new();
 
         public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
@@ -328,7 +328,7 @@ namespace Abb2kTools.Editor
             Rect viewRect = new(inspectorRect.x + 4f, inspectorRect.y + 4f, inspectorRect.width - 8f, inspectorRect.height - 8f);
             float contentHeight = GetEmbeddedInspectorContentHeight(serializedObject);
             Rect contentRect = new(0f, 0f, viewRect.width - 16f, Mathf.Max(viewRect.height, contentHeight));
-            string scrollKey = GetEmbeddedInspectorKey(property, component);
+            UnityObjectKey scrollKey = GetEmbeddedInspectorKey(property, component);
             embeddedInspectorScrollPositions.TryGetValue(scrollKey, out Vector2 scrollPosition);
             scrollPosition = GUI.BeginScrollView(viewRect, scrollPosition, contentRect);
 
@@ -422,9 +422,12 @@ namespace Abb2kTools.Editor
             return embeddedSerializedObject;
         }
 
-        private static string GetEmbeddedInspectorKey(SerializedProperty property, Component component)
+        private static UnityObjectKey GetEmbeddedInspectorKey(SerializedProperty property, Component component)
         {
-            return $"{property.serializedObject.targetObject.GetInstanceID()}:{property.propertyPath}:{component.GetInstanceID()}";
+            return new UnityObjectKey(
+                UnityObjectIdentity.GetKey(property.serializedObject.targetObject),
+                property.propertyPath,
+                UnityObjectIdentity.GetKey(component));
         }
 
         private static TextAreaAttribute GetTextAreaAttribute(SerializedProperty property)
@@ -536,7 +539,7 @@ namespace Abb2kTools.Editor
         private Vector2 scrollPosition;
         private bool gridView;
         private bool hasPressedGridItem;
-        private int pressedGridItemId;
+        private UnityObjectIdentity pressedGridItemId;
 
         private void OnLostFocus()
         {
@@ -684,7 +687,7 @@ namespace Abb2kTools.Editor
         {
             string tooltip = prefab != null ? AssetDatabase.GetAssetPath(prefab) : "Clear prefab reference";
             bool hovered = tilePosition.Contains(Event.current.mousePosition);
-            int itemId = prefab != null ? prefab.GetInstanceID() : 0;
+            UnityObjectIdentity itemId = prefab != null ? UnityObjectIdentity.GetKey(prefab) : default;
             if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && hovered)
             {
                 pressedGridItemId = itemId;
@@ -732,7 +735,7 @@ namespace Abb2kTools.Editor
             }
             else
             {
-                if (prefab != null && AssetPreview.IsLoadingAssetPreview(prefab.GetInstanceID()))
+                if (prefab != null && UnityObjectIdentity.IsAssetPreviewLoading(prefab))
                 {
                     Repaint();
                 }
