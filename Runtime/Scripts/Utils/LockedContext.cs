@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace Abb2kTools.Utils
 {
+    [System.Serializable]
     public abstract class ActionContext<V, A, T> : System.IDisposable
     {
         private V _value = default;
@@ -70,6 +71,7 @@ namespace Abb2kTools.Utils
         public V Value => _value;
     }
 
+    [System.Serializable]
     public sealed class LockedActionContext<V, T> : ActionContext<V, UnityEvent<T>, T>
     {
         public LockedActionContext(System.Func<T, V> getter, params UnityEvent<T>[] setters) : base(getter, setters) {}
@@ -97,6 +99,7 @@ namespace Abb2kTools.Utils
         }
     }
 
+    [System.Serializable]
     public sealed class LockedInputContext<V> : ActionContext<V, InputActionReference, InputAction.CallbackContext>
     {
         public LockedInputContext(System.Func<InputAction.CallbackContext, V> getter, params InputActionReference[] setters) : base(getter, setters)
