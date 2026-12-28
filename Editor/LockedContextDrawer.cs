@@ -8,17 +8,8 @@ using Sirenix.OdinInspector.Editor;
 
 namespace Abb2kTools.Editor
 {
-    [CustomPropertyDrawer(typeof(LockedInputContext<>), true)]
-    public class LockedInputContextDrawer : LockedContextDrawer
-    {
-    }
-
-    [CustomPropertyDrawer(typeof(LockedActionContext<,>), true)]
-    public class LockedActionContextDrawer : LockedContextDrawer
-    {
-    }
-
-    public abstract class LockedContextDrawer : PropertyDrawer
+    [CustomPropertyDrawer(typeof(ActionContext<,,>), true)]
+    public class LockedContextDrawer : PropertyDrawer
     {
         private const string ContextSuffix = "Context";
 
@@ -35,11 +26,11 @@ namespace Abb2kTools.Editor
 
         internal static GUIContent GetDisplayLabel(GUIContent label)
         {
-            string displayName = label?.text ?? string.Empty;
+            string displayName = label.text;
             if (displayName.EndsWith(ContextSuffix, StringComparison.OrdinalIgnoreCase))
                 displayName = displayName.Substring(0, displayName.Length - ContextSuffix.Length).TrimEnd();
 
-            return new GUIContent(displayName, label?.tooltip);
+            return new GUIContent(displayName, label.tooltip);
         }
 
         internal static string GetValueText(object context)
