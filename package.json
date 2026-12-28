@@ -4,6 +4,9 @@
   "displayName": "abb2k Tools",
   "description": "Tools made by abb2k for abb2k",
   "unity": "6000.0",
+  "dependencies": {
+    "com.unity.inputsystem": "1.11.0"
+  },
   "author": {
     "name": "Abb2k"
   }
